@@ -55,8 +55,8 @@ def main():
     # which names neither this script's argument nor what it accepts.
     if len(sys.argv) != 2:
         sys.stderr.write(
-            "usage: check_torch.py <cpu|cu###>  -- the TORCH_INDEX the image was built with\n"
-            "       (the Dockerfile passes cpu, cu128 or cu130; see its TORCH_INDEX ARG)\n")
+            "usage: check_torch.py <cpu|cu###|xpu>  -- the TORCH_INDEX the image was built with\n"
+            "       (the Dockerfile passes cpu, cu128, cu130 or xpu)\n")
         sys.exit(2)
     if platform.system() == "Linux" and platform.machine() in ("aarch64", "arm64"):
         try:
@@ -75,10 +75,11 @@ def main():
             "this image expects first") from exc
 
     expected = sys.argv[1]
-    actual = "cpu" if torch.version.cuda is None else "cu" + torch.version.cuda.replace(".", "")
+    cuda = torch.version.cuda
+    actual = "cu" + cuda.replace(".", "") if cuda else ("xpu" if getattr(torch.version, "xpu", None) else "cpu")
     if actual != expected:
         raise RuntimeError(f"Expected {expected} PyTorch, installed {actual}")
-    if actual != "cpu":
+    if cuda:
         from torch.backends import cusparselt
         if not cusparselt.is_available():
             raise RuntimeError("CUDA build is missing cuSPARSELt")

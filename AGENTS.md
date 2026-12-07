@@ -32,6 +32,10 @@ Context for AI coding assistants (Claude Code, Codex, Cursor, Copilot, Gemini CL
 
 Optional extras are declared in `pyproject.toml` (`serve`, `fast`, `onnx`, `langchain`, `langgraph`); install only what the change needs.
 
+Intel Arc uses the existing eager PyTorch XPU path. See `docs/docker.md` for
+the experimental Compose override and HTTP smoke test. Device discovery alone
+does not verify inference; the smoke rejects CPU fallbacks.
+
 ## Pull requests
 
 - Rebase onto the latest `main` so the diff is only your change.
