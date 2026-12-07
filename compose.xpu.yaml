@@ -6,7 +6,7 @@ x-intel-arc: &intel-arc
     args:
       LAYA_BASE: base-xpu
       TORCH_INDEX: xpu
-      TORCH_VERSION: "${LAYA_TORCH_VERSION:-2.14.0}"
+      TORCH_VERSION: "${LAYA_TORCH_VERSION:-2.15.0}"
   devices:
     - "${LAYA_RENDER_NODE:?Set LAYA_RENDER_NODE to the Intel render node}:${LAYA_RENDER_NODE}"
   group_add:

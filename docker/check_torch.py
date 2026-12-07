@@ -74,7 +74,7 @@ def main():
             "PyTorch is not installed, so there is nothing to verify; install the wheel "
             "this image expects first") from exc
 
-    expected = sys.argv[1]
+    expected = sys.argv[1].removeprefix("nightly/")
     cuda = torch.version.cuda
     actual = "cu" + cuda.replace(".", "") if cuda else ("xpu" if getattr(torch.version, "xpu", None) else "cpu")
     if actual != expected:
