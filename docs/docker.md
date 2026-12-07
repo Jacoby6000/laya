@@ -87,6 +87,10 @@ authentication, export the same `LAYA_API_KEY` before running the smoke. Use
 `LAYA_PORT` and the matching smoke URL if port 8000 is occupied. Do not combine
 the CUDA and XPU overrides.
 
+The Arc override pins the tested PyTorch nightly `2.17.0.dev20261207`.
+To build with stable PyTorch instead, set both `LAYA_TORCH_INDEX=xpu` and
+`LAYA_TORCH_VERSION=2.15.0`.
+
 AMD/ROCm containers are outside this quickstart; use CPU unless
 you configure and validate another backend.
 
