@@ -8,6 +8,7 @@ import io
 from pathlib import Path
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -107,6 +108,17 @@ class MainEntryTests(unittest.TestCase):
                         check.main()
         self.assertIn("not installed", str(caught.exception))
         self.assertIsInstance(caught.exception.__cause__, ImportError)
+
+    def test_xpu_wheel_does_not_need_gpu_access_at_build_time(self):
+        torch = SimpleNamespace(version=SimpleNamespace(cuda=None, xpu="2026.0"), __version__="2.14.0+xpu")
+        with patch.object(sys, "argv", [str(SCRIPT), "xpu"]), patch.dict(sys.modules, {"torch": torch}):
+            check.main()
+
+    def test_xpu_build_rejects_cpu_wheel(self):
+        torch = SimpleNamespace(version=SimpleNamespace(cuda=None, xpu=None))
+        with patch.object(sys, "argv", [str(SCRIPT), "xpu"]), patch.dict(sys.modules, {"torch": torch}):
+            with self.assertRaisesRegex(RuntimeError, "Expected xpu PyTorch, installed cpu"):
+                check.main()
 
 
 if __name__ == "__main__":

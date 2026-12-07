@@ -56,7 +56,38 @@ variable on a bare-metal install if `predict` fails with `Failed to find C compi
 
 This uses [Compose GPU reservations](https://docs.docker.com/compose/how-tos/gpu-support/).
 Windows requires Docker Desktop's supported WSL2 GPU setup. Apple MPS,
-AMD/ROCm and Intel GPU containers are outside this quickstart; use CPU unless
+## Intel Arc / PyTorch XPU (experimental)
+
+The Linux x86-64 override uses an Ubuntu 26.04 image with Intel's Level Zero
+and OpenCL runtimes and the PyTorch XPU wheel. Level Zero alone can enumerate
+the GPU, but oneDNN's attention path also needs the Intel OpenCL driver.
+The host needs a working Intel GPU kernel
+driver. Identify the Intel render node by vendor (`0x8086`) and PCI device ID:
+
+```bash
+for node in /sys/class/drm/renderD*; do
+  printf '%s ' "$node"
+  cat "$node/device/vendor" "$node/device/device"
+done
+```
+
+Use the render node for the Arc card, not an integrated GPU or another vendor:
+
+```bash
+export LAYA_RENDER_NODE=/dev/dri/renderD129  # example; use your Arc node
+export LAYA_RENDER_GID="$(stat -c '%g' "$LAYA_RENDER_NODE")"
+docker compose -f compose.yaml -f compose.http.yaml -f compose.xpu.yaml \
+  up --build -d --wait laya-serve
+python3 scripts/smoke_xpu.py
+```
+
+The smoke sends a SystemOne request, then checks that the English checkpoint
+is resident on XPU with zero CPU fallbacks. If the server requires bearer
+authentication, export the same `LAYA_API_KEY` before running the smoke. Use
+`LAYA_PORT` and the matching smoke URL if port 8000 is occupied. Do not combine
+the CUDA and XPU overrides.
+
+AMD/ROCm containers are outside this quickstart; use CPU unless
 you configure and validate another backend.
 
 ## Configuration
@@ -374,4 +405,3 @@ docker compose -f compose.yaml -f compose.http.yaml run --rm \
   -e LAYA_API_KEY_FILE=/run/secrets/laya_api_key \
   --service-ports laya-serve
 ```
-

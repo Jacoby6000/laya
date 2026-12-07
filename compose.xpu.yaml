@@ -1,0 +1,25 @@
+# Apply after compose.http.yaml when serving HTTP.
+x-intel-arc: &intel-arc
+  platform: linux/amd64
+  build:
+    context: .
+    args:
+      LAYA_BASE: base-xpu
+      TORCH_INDEX: xpu
+      TORCH_VERSION: "${LAYA_TORCH_VERSION:-2.14.0}"
+  devices:
+    - "${LAYA_RENDER_NODE:?Set LAYA_RENDER_NODE to the Intel render node}:${LAYA_RENDER_NODE}"
+  group_add:
+    - "${LAYA_RENDER_GID:?Set LAYA_RENDER_GID to the numeric group of the Intel render node}"
+
+services:
+  laya:
+    <<: *intel-arc
+    environment:
+      LAYA_DEVICE: xpu:0
+      LAYA_MODEL: "${LAYA_MODEL:-english}"
+  laya-serve:
+    <<: *intel-arc
+    environment:
+      LAYA_DEVICE: xpu:0
+      LAYA_MODELS: "${LAYA_MODELS:-english}"

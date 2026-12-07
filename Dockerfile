@@ -1,14 +1,23 @@
 # Build and runtime share one base so the copied virtualenv matches its interpreter.
 ARG PYTHON_IMAGE=python:3.11-slim-trixie
+ARG LAYA_BASE=base-python
 
-FROM ${PYTHON_IMAGE} AS build
+FROM ${PYTHON_IMAGE} AS base-python
+
+FROM ubuntu:26.04 AS base-xpu
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates python3 python3-venv \
+        libze1 libze-intel-gpu1 intel-opencl-icd \
+    && rm -rf /var/lib/apt/lists/*
+
+FROM ${LAYA_BASE} AS build
 
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
 # The virtualenv is copied into the runtime image. Upgrade its bundled installers
 # so an up-to-date base does not still ship ensurepip's older pip/setuptools (#739).
-RUN python -m venv --upgrade-deps /opt/venv
+RUN python3 -m venv --upgrade-deps /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 # CPU by default on AMD64 and ARM64. The CUDA override selects cu128 and the
@@ -29,7 +38,7 @@ COPY laya/ ./laya/
 # fastapi and uvicorn only; torch was installed above.
 RUN pip install ".[serve]" && pip check
 
-FROM ${PYTHON_IMAGE} AS runtime
+FROM ${LAYA_BASE} AS runtime
 
 # Optional ModelScope prefetch: with `--build-arg MODELSCOPE_MODEL=multilingual` the checkpoint is
 # baked into the hub cache during the build, so the image never depends on huggingface.co. The
